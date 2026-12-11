@@ -19,11 +19,11 @@
 #   ANDROID_KEYSTORE_BASE64    - the .jks file, base64 encoded
 #   ANDROID_KEYSTORE_PASSWORD  - its password
 #   ANDROID_KEY_ALIAS          - the key alias inside it
+# Disabled for automatic runs in this Windows x64 Portable fork.
+# Preserved for manual invocation (Run workflow) and upstream compatibility.
 name: Android release
 
 on:
-  push:
-    tags: ['android-*']
   workflow_dispatch:
 
 permissions:

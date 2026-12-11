@@ -1379,5 +1379,12 @@
  "Update now": "立即更新",
  "You are running {version}. GazBoard reloads into it - your boards and settings stay exactly as they are.": "你正在使用 {version}。GazBoard 會重新載入新版本——你的白板和設定保持原樣。",
  "Getting GazBoard {version} ready": "正在準備 GazBoard {version}",
- "Close every GazBoard tab and window, then open GazBoard again to finish the update": "關閉所有 GazBoard 分頁和視窗，然後重新開啟 GazBoard 以完成更新"
+ "Close every GazBoard tab and window, then open GazBoard again to finish the update": "關閉所有 GazBoard 分頁和視窗，然後重新開啟 GazBoard 以完成更新",
+ "1st–2nd grade lines": "一二年級橫線",
+ "3rd grade lines": "三年級橫線",
+ "4th–5th grade lines": "四五年級橫線",
+ "Switch to Italian": "切換為義大利語",
+ "Switch to English": "切換為英語",
+ "Interface language": "介面語言",
+ "Other languages": "其他語言"
 }

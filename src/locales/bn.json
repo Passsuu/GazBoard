@@ -1379,5 +1379,12 @@
  "Update now": "এখনই আপডেট করুন",
  "You are running {version}. GazBoard reloads into it - your boards and settings stay exactly as they are.": "আপনি এখন {version} চালাচ্ছেন। GazBoard নতুনটায় রিলোড হবে - আপনার বোর্ড আর সেটিংস যেমন আছে তেমনই থাকবে।",
  "Getting GazBoard {version} ready": "GazBoard {version} তৈরি হচ্ছে",
- "Close every GazBoard tab and window, then open GazBoard again to finish the update": "আপডেট শেষ করতে GazBoard-এর সব ট্যাব আর উইন্ডো বন্ধ করে আবার খুলুন"
+ "Close every GazBoard tab and window, then open GazBoard again to finish the update": "আপডেট শেষ করতে GazBoard-এর সব ট্যাব আর উইন্ডো বন্ধ করে আবার খুলুন",
+ "1st–2nd grade lines": "১ম ও ২য় শ্রেণির লাইন",
+ "3rd grade lines": "৩য় শ্রেণির লাইন",
+ "4th–5th grade lines": "৪র্থ ও ৫ম শ্রেণির লাইন",
+ "Switch to Italian": "ইতালীয় ভাষায় পরিবর্তন করুন",
+ "Switch to English": "ইংরেজি ভাষায় পরিবর্তন করুন",
+ "Interface language": "অ্যাপের ভাষা",
+ "Other languages": "অন্যান্য ভাষা"
 }

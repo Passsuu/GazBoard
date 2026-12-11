@@ -22,6 +22,7 @@ import { boundsOf } from './core/store.js';
 
 /** Recognizer language for a GazBoard language code: what to ask Android for, and what to look for in Windows' recognizer names. */
 export const INK_LANGS = {
+  it: { tag: 'it-IT', names: ['Italian', 'Italiano'] },
   en: { tag: 'en-US', names: ['English'] },
   bn: { tag: 'bn', names: ['Bengali', 'Bangla', 'বাংলা'] },
   'zh-Hans': { tag: 'zh-Hani-CN', names: ['Chinese (Simplified)', 'Simplified', '简体'] },

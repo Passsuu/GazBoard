@@ -1,6 +1,6 @@
 // Right-hand slide-in panel: templates, background, settings, boards.
 
-import { t, LANGUAGES, currentLanguage } from '../i18n.js';
+import { t, LANGUAGES, DEFAULT_LANGUAGE, currentLanguage } from '../i18n.js';
 import { packFor, isInstalled, isActive, installFromFile, remove as removeFontPack, sizeLabel } from '../fontpack.js';
 import { h } from './popover.js';
 import { icon } from './icons.js';
@@ -329,10 +329,15 @@ export function createPanels(app) {
   }
 
   // the little tiles show a few repeats of the pattern rather than one line across the top
-  const PREVIEW_SIZE = { grid: '11px 11px', lines: '100% 11px', columns: '11px 100%', graph: '11px 11px', dots: '10px 10px', notebook: '100% 100%, 100% 9px', staff: '100% 26px', tab: '100% 30px' };
+  const PREVIEW_SIZE = {
+    grid: '11px 11px', lines: '100% 11px', columns: '11px 100%', graph: '11px 11px', dots: '10px 10px',
+    notebook: '100% 100%, 100% 9px', staff: '100% 26px', tab: '100% 30px',
+    rigoA: '100% 100%, 100% 100%, 100% 16px', rigoB: '100% 100%, 100% 22px', rigoC: '100% 100%, 100% 10px'
+  };
 
   function patternPreview(id, color = '#c8c6c4') {
     const c = encodeURIComponent(color);
+    const elemMargin = 'linear-gradient(90deg, transparent 13px, #d46ec9 13px, #d46ec9 14.5px, transparent 14.5px)';
     switch (id) {
       case 'grid': return `linear-gradient(${color} 1px, transparent 1px), linear-gradient(90deg, ${color} 1px, transparent 1px)`;
       case 'lines': return `linear-gradient(${color} 1px, transparent 1px)`;
@@ -340,6 +345,9 @@ export function createPanels(app) {
       case 'graph': return `linear-gradient(${color} 1px, transparent 1px), linear-gradient(90deg, ${color} 1px, transparent 1px)`;
       case 'dots': return `radial-gradient(${color} 1.2px, transparent 1.2px)`;
       case 'notebook': return 'linear-gradient(90deg, transparent 13px, #e0707f 13px, #e0707f 14px, transparent 14px), linear-gradient(#8db6e2 1px, transparent 1px)';
+      case 'rigoA': return `${elemMargin}, linear-gradient(90deg, transparent 36px, ${color} 36px, ${color} 37px, transparent 37px, transparent 60px, ${color} 60px, ${color} 61px, transparent 61px, transparent 84px, ${color} 84px, ${color} 85px, transparent 85px), linear-gradient(${color} 0 1px, transparent 1px 10px, ${color} 10px 11px, transparent 11px 16px)`;
+      case 'rigoB': return `${elemMargin}, linear-gradient(${color} 0 1px, transparent 1px 4px, ${color} 4px 5px, transparent 5px 13px, ${color} 13px 14px, transparent 14px 22px)`;
+      case 'rigoC': return `${elemMargin}, linear-gradient(${color} 1px, transparent 1px)`;
       case 'staff': case 'tab': {
         // five (or six) thin lines close together, then a gap: one staff per tile
         const n = id === 'tab' ? 6 : 5, stops = [];
@@ -1046,21 +1054,33 @@ export function createPanels(app) {
     sel.addEventListener('change', () => { app.settings.handwritingLang = sel.value; app.saveSettings(); });
     return sel;
   }
+  async function switchLanguage(code) {
+    app.settings.language = code;
+    app.saveSettings();
+    try { await app.persist(); } catch { /* the reload still switches the language */ }
+    location.reload();
+  }
+  function languageToggleButton() {
+    const inEnglish = currentLanguage() === 'en';
+    const next = inEnglish ? 'it' : 'en';
+    const b = h('button', {
+      class: 'btn lang-toggle-btn',
+      'data-lang-toggle': next,
+      title: inEnglish ? t('Switch to Italian') : t('Switch to English')
+    }, inEnglish ? 'Italiano' : 'English');
+    b.addEventListener('click', () => switchLanguage(next));
+    return b;
+  }
   function languagePicker() {
     const sel = h('select', { class: 'lang-select', 'aria-label': t('Language') });
-    const now = app.settings.language || 'auto';
-    const opts = [['auto', t('Same as this device')], ...LANGUAGES.map((l) => [l.code, l.name])];
+    const now = app.settings.language || DEFAULT_LANGUAGE;
+    const opts = [...LANGUAGES.map((l) => [l.code, l.name]), ['auto', t('Same as this device')]];
     for (const [code, name] of opts) {
       const o = h('option', { value: code }, name);
       if (code === now) o.selected = true;
       sel.appendChild(o);
     }
-    sel.addEventListener('change', async () => {
-      app.settings.language = sel.value;
-      app.saveSettings();
-      try { await app.persist(); } catch { /* the reload still switches the language */ }
-      location.reload();
-    });
+    sel.addEventListener('change', () => switchLanguage(sel.value));
     return sel;
   }
 
@@ -1281,9 +1301,6 @@ export function createPanels(app) {
       const page = h('div', {},
         h('div', { class: 'section' },
           h('h5', {}, t('Appearance')),
-          row(t('Language'), languagePicker(),
-            t('The words on the menus, buttons and messages. What you write on a board is yours and stays as it is.')),
-          fontPackRow(),
           row(t('Theme'),
             mkChoice([['system', t('System')], ['light', t('Light')], ['dark', t('Dark')]],
               () => s.theme || 'system',
@@ -1480,6 +1497,15 @@ export function createPanels(app) {
           h('button', { class: 'btn', style: 'width:100%;margin-bottom:8px', onclick: () => { app.command('board.open'); close(); } }, t('Open a board file…')),
           h('button', { class: 'btn', style: 'width:100%;margin-bottom:8px', onclick: () => { app.command('board.save'); close(); } }, t('Save a copy…')),
           h('button', { class: 'btn danger', style: 'width:100%', onclick: () => app.command('edit.clear') }, t('Clear this canvas'))
+        ),
+        h('div', { class: 'section lang-section' },
+          h('h5', {}, t('Language')),
+          row(t('Interface language'), languageToggleButton(),
+            t('The words on the menus, buttons and messages. What you write on a board is yours and stays as it is.')),
+          fontPackRow(),
+          h('details', { class: 'lang-more' },
+            h('summary', {}, t('Other languages')),
+            h('div', { class: 'lang-more-body' }, languagePicker()))
         ),
         h('div', { class: 'section' }, h('h5', {}, t('About')), info,
           h('p', { style: 'font-size:12px;color:var(--text-2);margin-top:10px;line-height:1.6' },

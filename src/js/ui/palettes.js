@@ -38,7 +38,10 @@ export const PATTERNS = [
   { id: 'graph', label: t('Graph') },
   { id: 'notebook', label: t('Notebook') },
   { id: 'staff', label: t('Music staff') },
-  { id: 'tab', label: t('Guitar tab') }
+  { id: 'tab', label: t('Guitar tab') },
+  { id: 'rigoA', label: t('1st–2nd grade lines') },
+  { id: 'rigoB', label: t('3rd grade lines') },
+  { id: 'rigoC', label: t('4th–5th grade lines') }
 ];
 
 export const SHAPES = [

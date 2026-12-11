@@ -14,7 +14,10 @@
 // so a label built when a module first loads, like a pen's name in a list,
 // is already in the right language.
 
+export const DEFAULT_LANGUAGE = 'it';
+
 export const LANGUAGES = [
+  { code: 'it', name: 'Italiano' },
   { code: 'en', name: 'English' },
   { code: 'bn', name: 'বাংলা' },
   { code: 'zh-Hans', name: '简体中文' },
@@ -56,19 +59,21 @@ export function direction(code = lang) {
   return LANGUAGES.find((x) => x.code === code)?.dir || 'ltr';
 }
 
-/** What the person chose in Settings, or 'auto'. Read straight from storage,
- *  because this runs before the app - and its settings - exist. */
+/** What the person chose in Settings, or '' when unset (defaults to Italian).
+ *  Read straight from storage, because this runs before the app - and its settings - exist. */
 export function chosenLanguage() {
   try {
     const s = JSON.parse(localStorage.getItem('gazboard.settings') || '{}');
-    return s.language || 'auto';
-  } catch { return 'auto'; }
+    return s.language || '';
+  } catch { return ''; }
 }
 
 export function resolveLanguage(choice = chosenLanguage()) {
   if ((!choice || choice === 'auto') && typeof window !== 'undefined' && window.board && window.board.smoke) return 'en';
-  if (choice && choice !== 'auto' && LANGUAGES.some((x) => x.code === choice)) return choice;
-  return detectLanguage();
+  if (!choice) return DEFAULT_LANGUAGE;
+  if (choice === 'auto') return detectLanguage();
+  if (LANGUAGES.some((x) => x.code === choice)) return choice;
+  return DEFAULT_LANGUAGE;
 }
 
 /**

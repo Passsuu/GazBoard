@@ -10849,12 +10849,12 @@ async function run(win, app) {
 
   check('a real reply is fetched, parsed and turned into a version and a link',
     served.ok === true && served.version === '99.9.9'
-      && served.url === 'https://github.com/fahim9778/GazBoard/releases/tag/v99.9.9'
+      && served.url === 'https://github.com/Passsuu/GazBoard/releases/tag/v99.9.9'
       && served.prerelease === false,
     JSON.stringify(served));
   check('a server error is reported, not thrown', broke.ok === false && !!broke.error, JSON.stringify(broke));
   check('turned away by GitHub\'s hourly limit (a 403), the check reads the release\'s latest.yml instead and still finds the version',
-    limited.ok === true && limited.version === '99.9.9' && limited.url === 'https://github.com/fahim9778/GazBoard/releases/tag/v99.9.9' && limited.via === 'file',
+    limited.ok === true && limited.version === '99.9.9' && limited.url === 'https://github.com/Passsuu/GazBoard/releases/tag/v99.9.9' && limited.via === 'file',
     JSON.stringify(limited));
   check('and if that cannot be had either, it says GitHub is busy and to try again in an hour, not a bare 403',
     limitedNoFile.ok === false && /busy/.test(limitedNoFile.error || '') && !/403/.test(limitedNoFile.error || ''), JSON.stringify(limitedNoFile));
@@ -10867,7 +10867,7 @@ async function run(win, app) {
   check('a longer prerelease suffix ranks later', upd.shorterPreIsOlder === true);
   check('an Android release at the top of the list does not hide the desktop one',
     mixed.ok === true && mixed.version === '99.9.9'
-      && mixed.url === 'https://github.com/fahim9778/GazBoard/releases/tag/v99.9.9',
+      && mixed.url === 'https://github.com/Passsuu/GazBoard/releases/tag/v99.9.9',
     JSON.stringify(mixed));
   check('a list with no desktop release at all is refused rather than guessed at',
     androidOnly.ok === false, JSON.stringify(androidOnly));
@@ -11305,18 +11305,17 @@ async function run(win, app) {
         JSON.stringify(otherBuild));
     }
 
-    // 5. the release ships what the updater reads, and the app ships the updater
+    // 5. the release ships the Windows x64 Portable build from this fork, while keeping updater files intact
     const pkgNow = JSON.parse(fsSync.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
     const wf = fsSync.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'release.yml'), 'utf8');
     const ship = {
-      publish: pkgNow.build && pkgNow.build.publish && pkgNow.build.publish.provider === 'github' && pkgNow.build.publish.owner === 'fahim9778' && pkgNow.build.publish.repo === 'GazBoard',
+      publish: pkgNow.build && pkgNow.build.publish && pkgNow.build.publish.provider === 'github' && pkgNow.build.publish.owner === 'Passsuu' && pkgNow.build.publish.repo === 'GazBoard',
       files: (pkgNow.build.files || []).includes('updater.js') && (pkgNow.build.files || []).includes('zsync.js'),
-      linuxFiles: /dist\/\*\.AppImage\.zsync/.test(wf),
       dep: !!(pkgNow.dependencies && pkgNow.dependencies['electron-updater']),
-      winFiles: /dist\/latest\.yml/.test(wf) && /GazBoard-Setup-\*\.exe\.blockmap/.test(wf),
-      macFiles: (wf.match(/dist\/latest-mac\.yml/g) || []).length >= 2 && (wf.match(/dist\/\*\.zip\.blockmap/g) || []).length >= 2
+      portableScript: typeof pkgNow.scripts?.['dist:portable'] === 'string' && /--win\s+portable\s+--x64/.test(pkgNow.scripts['dist:portable']),
+      portableWorkflow: /npm run dist:portable/.test(wf) && /GazBoard-\*-portable\.exe/.test(wf)
     };
-    check('updater: package.json makes electron-builder write latest.yml, packs updater.js and electron-updater, and the release uploads latest.yml, the blockmap and latest-mac.yml',
+    check('updater: package.json points at this fork, keeps updater.js and electron-updater, and release.yml ships the Windows x64 Portable executable',
       Object.values(ship).every(Boolean), JSON.stringify(ship));
   }
 
@@ -11329,7 +11328,7 @@ async function run(win, app) {
     const press = (label) => { const b = [...card().querySelectorAll('button')].find((x) => x.textContent.trim() === label); if (b) b.click(); return !!b; };
     const calls = [];
     let progressCb = null;
-    a.fetchUpdate = async () => ({ ok: true, version: '99.0.0', prerelease: false, url: 'https://github.com/fahim9778/GazBoard/releases/tag/v99.0.0' });
+    a.fetchUpdate = async () => ({ ok: true, version: '99.0.0', prerelease: false, url: 'https://github.com/Passsuu/GazBoard/releases/tag/v99.0.0' });
     a.updateBridge = () => ({
       mode: async () => ({ mode: r.mode || 'install' }),
       onProgress: (cb) => { progressCb = cb; },
@@ -17939,7 +17938,7 @@ module.exports.run = async (win, app) => {
       strings.length > 800 && problems.length === 0,
       `${strings.length} sentences found; t() calls with nothing readable to translate: ` +
       `${problems.length ? problems.slice(0, 5).join(' | ') : 'none'}`);
-    const codes = ['bn', 'zh-Hans', 'zh-Hant', 'ar', 'es', 'pt-BR', 'de'];
+    const codes = ['it', 'bn', 'zh-Hans', 'zh-Hant', 'ar', 'es', 'pt-BR', 'de'];
     for (const code of codes) {
       const r = checkLanguage(code, strings);
       const miss = Array.isArray(r.missing) ? r.missing : [];
@@ -17966,10 +17965,16 @@ module.exports.run = async (win, app) => {
     r.detect = {
       tw: i.detectLanguage(['zh-TW']), hk: i.detectLanguage(['zh-HK']), cn: i.detectLanguage(['zh-CN']),
       hant: i.detectLanguage(['zh-Hant-SG']), pt: i.detectLanguage(['pt-PT']), bn: i.detectLanguage(['bn-BD']),
-      firstKnown: i.detectLanguage(['fr-FR', 'ar-EG']), none: i.detectLanguage(['fr-FR', 'it']), de: i.detectLanguage(['de-AT', 'en'])
+      firstKnown: i.detectLanguage(['fr-FR', 'ar-EG']), none: i.detectLanguage(['fr-FR', 'ja']), it: i.detectLanguage(['it-IT']), de: i.detectLanguage(['de-AT', 'en'])
     };
+    r.defaultIsItalian = i.DEFAULT_LANGUAGE === 'it';
     r.smokeIsEnglish = i.resolveLanguage('auto') === 'en' && i.currentLanguage() === 'en';
     r.englishIsKey = i.t('Export as PNG…') === 'Export as PNG…' && i.t('Page {n} of {total}', { n: 2, total: 5 }) === 'Page 2 of 5';
+    await i.setLanguage('it');
+    r.itSettings = i.t('Settings');
+    r.itRigoA = i.t('1st–2nd grade lines');
+    r.itRigoB = i.t('3rd grade lines');
+    r.itRigoC = i.t('4th–5th grade lines');
     await i.setLanguage('bn');
     r.bnSettings = i.t('Settings');
     r.bnFilled = i.t('Page {n} of {total}', { n: 2, total: 5 });
@@ -17993,8 +17998,14 @@ module.exports.run = async (win, app) => {
   check('the machine’s language is picked up, Chinese by region',
     lang.detect.tw === 'zh-Hant' && lang.detect.hk === 'zh-Hant' && lang.detect.hant === 'zh-Hant' &&
     lang.detect.cn === 'zh-Hans' && lang.detect.pt === 'pt-BR' && lang.detect.bn === 'bn' &&
-    lang.detect.firstKnown === 'ar' && lang.detect.none === 'en' && lang.detect.de === 'de',
+    lang.detect.firstKnown === 'ar' && lang.detect.none === 'en' && lang.detect.it === 'it' && lang.detect.de === 'de',
     JSON.stringify(lang.detect));
+  check('Italian is the default language and translates the elementary ruling names',
+    lang.defaultIsItalian && lang.itSettings === 'Impostazioni' &&
+    lang.itRigoA === 'Righe di prima e seconda elementare' &&
+    lang.itRigoB === 'Righe di terza' &&
+    lang.itRigoC === 'Righe di quarta e quinta',
+    `default=${lang.defaultIsItalian}; Settings="${lang.itSettings}"; rigoA="${lang.itRigoA}"; rigoB="${lang.itRigoB}"; rigoC="${lang.itRigoC}"`);
   check('the suite itself always runs in English, and English is the key',
     lang.smokeIsEnglish && lang.englishIsKey, `smoke in English: ${lang.smokeIsEnglish}, t() returns the English: ${lang.englishIsKey}`);
   check('switching language translates, fills placeholders, and falls back to English for anything missing',
@@ -18039,10 +18050,12 @@ module.exports.run = async (win, app) => {
       mac.identity === '-' && mac.hardenedRuntime === false,
       `identity ${JSON.stringify(mac.identity)} (wanted "-"; null means unsigned, which macOS reports as "damaged" with no Open Anyway), ` +
       `hardenedRuntime ${JSON.stringify(mac.hardenedRuntime)} (wanted false; an ad-hoc app with it on can refuse to launch)`);
+    const buildsMac = /--mac\b/.test(wf);
     check('and the release build refuses to ship a Mac app whose signature is broken',
-      /codesign --verify --deep --strict/.test(wf),
-      /codesign --verify --deep --strict/.test(wf) ? 'release.yml verifies every Mac app before it is attached'
-        : 'release.yml has no "codesign --verify --deep --strict" step — without it a broken signature only shows up on somebody\'s Mac');
+      !buildsMac || /codesign --verify --deep --strict/.test(wf),
+      !buildsMac ? 'release.yml builds Windows x64 Portable only (macOS release job disabled)'
+        : (/codesign --verify --deep --strict/.test(wf) ? 'release.yml verifies every Mac app before it is attached'
+          : 'release.yml has no "codesign --verify --deep --strict" step — without it a broken signature only shows up on somebody\'s Mac'));
   }
 
   /* ---- a text box hugs its words as you type, growing and shrinking ---- */
@@ -19482,6 +19495,57 @@ module.exports.run = async (win, app) => {
       allFive && allSix && r.staff.staffMm > 13 && r.staff.staffMm < 17 && r.tab.letters > 3
         && r.tiles.includes('staff') && r.tiles.includes('tab') && /15/.test(r.note) && r.infiniteRuled > 10,
       `staff groups down the A4 sheet: ${JSON.stringify(r.staff.groups)} (wanted at least 5, each 5); tab groups: ${JSON.stringify(r.tab.groups)} (wanted at least 5, each 6); staff ${r.staff.staffMm} mm tall (wanted 13-17), line gap ${r.staff.gap}; dark pixels where the T of TAB goes: ${r.tab.letters} (wanted more than 3); pattern tiles: ${JSON.stringify(r.tiles)}; spacing note: "${r.note}" (wanted it to say about 15 mm); ruled rows on the infinite canvas: ${r.infiniteRuled} (wanted more than 10)`);
+  }
+
+  /* ---- Italian elementary rulings (rigoA, rigoB, rigoC): fixed sheets AND infinite canvas ---- */
+  {
+    const r = await js(`const a = window.app; const R = await import('app://board/js/core/render.js');
+      a.newBoard(true); await a.setPageSize('infinite'); a.store.setBackground({ spacing: 40 });
+      a.surface.cam.x = 0; a.surface.cam.y = 0; a.surface.cam.z = 1;
+      const out = {};
+      const scanLines = (ctx, x, h) => {
+        const col = ctx.getImageData(x, 0, 1, h).data;
+        const rows = [];
+        for (let y = 0; y < h; y++) if (col[y * 4] < 240 && col[y * 4 + 1] < 240) rows.push(y);
+        const lines = [];
+        for (const y of rows) { if (!lines.length || y - lines[lines.length - 1].end > 1) lines.push({ start: y, end: y }); else lines[lines.length - 1].end = y; }
+        return lines.map((l) => (l.start + l.end) / 2);
+      };
+      const hasPink = (ctx, x, y) => {
+        const d = ctx.getImageData(Math.max(0, x - 3), y, 7, 1).data;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 2] > 170 && d[i] - d[i + 1] > 35) return true;
+        return false;
+      };
+      const hasGreyVLine = (ctx, x, y) => {
+        const d = ctx.getImageData(Math.max(0, x - 2), y, 5, 1).data;
+        for (let i = 0; i < d.length; i += 4) if (d[i] < 240 && Math.abs(d[i] - d[i + 2]) < 15) return true;
+        return false;
+      };
+      for (const pat of ['rigoA', 'rigoB', 'rigoC']) {
+        const c = document.createElement('canvas'); c.width = 600; c.height = 420;
+        const g = c.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+        R.drawRuling(g, { color: '#ffffff', pattern: pat, patternColor: '#c8c6c4', spacing: 40 }, { x: 0, y: 0, z: 1 }, c.width, c.height, null);
+        const L = R.elementaryLayout(pat, 40);
+        const ys = scanLines(g, 200, c.height);
+        const diffs = []; for (let i = 1; i < ys.length; i++) diffs.push(Math.round(ys[i] - ys[i - 1]));
+        out[pat] = {
+          diffs: diffs.slice(0, 6),
+          pinkMargin: hasPink(g, Math.round(L.marginWorld), 28),
+          guideCol: hasGreyVLine(g, Math.round(L.marginWorld + 80), 28)
+        };
+      }
+      a.panels.background(); await new Promise((res) => setTimeout(res, 120));
+      out.tiles = [...document.querySelectorAll('.pat-grid .pat')].map((b) => b.dataset.pattern);
+      a.panels.close();
+      a.newBoard(true); return out;`);
+    check('elementary rulings (rigoA, rigoB, rigoC) draw the right band cycles, vertical guide columns on rigoA, pink margin on infinite canvas, and appear in Canvas',
+      r.rigoA.pinkMargin && r.rigoA.guideCol && Math.abs(r.rigoA.diffs[0] - 38) <= 2 && Math.abs(r.rigoA.diffs[1] - 24) <= 2 &&
+      r.rigoB.pinkMargin && !r.rigoB.guideCol && Math.abs(r.rigoB.diffs[0] - 18) <= 2 && Math.abs(r.rigoB.diffs[1] - 38) <= 2 && Math.abs(r.rigoB.diffs[2] - 38) <= 2 &&
+      r.rigoC.pinkMargin && !r.rigoC.guideCol && r.rigoC.diffs.every((d) => Math.abs(d - 40) <= 2) &&
+      r.tiles.includes('rigoA') && r.tiles.includes('rigoB') && r.tiles.includes('rigoC') &&
+      r.tiles.filter((id) => id === 'lines').length === 1,
+      JSON.stringify(r));
   }
 
   /* ---- View mode: Ctrl+Alt+V, roam freely, the laser points, the highlighter fades, and nothing on the board changes ---- */

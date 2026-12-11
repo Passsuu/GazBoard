@@ -1,10 +1,7 @@
+# Disabled for automatic runs in this Windows x64 Portable fork.
+# Preserved for manual invocation (Run workflow) and upstream compatibility.
 name: Android
 on:
-  push:
-    branches: [main, 'android/**']
-    paths: ['android/**', 'src/**', 'sync/**', 'test/android*', 'package.json', 'storage-location.js', '.github/workflows/android.yml']
-  pull_request:
-    paths: ['android/**', 'src/**', 'sync/**', 'test/android*', 'package.json', 'storage-location.js', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read

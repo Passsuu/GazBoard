@@ -1379,5 +1379,12 @@
  "Update now": "حدّث الآن",
  "You are running {version}. GazBoard reloads into it - your boards and settings stay exactly as they are.": "أنت تستخدم الإصدار {version}. سيُعيد GazBoard التحميل إلى الإصدار الجديد - تبقى لوحاتك وإعداداتك كما هي تمامًا.",
  "Getting GazBoard {version} ready": "جارٍ تجهيز GazBoard {version}",
- "Close every GazBoard tab and window, then open GazBoard again to finish the update": "أغلق كل علامات تبويب GazBoard ونوافذه، ثم افتحه من جديد لإكمال التحديث"
+ "Close every GazBoard tab and window, then open GazBoard again to finish the update": "أغلق كل علامات تبويب GazBoard ونوافذه، ثم افتحه من جديد لإكمال التحديث",
+ "1st–2nd grade lines": "سطور الصف الأول والثاني",
+ "3rd grade lines": "سطور الصف الثالث",
+ "4th–5th grade lines": "سطور الصف الرابع والخامس",
+ "Switch to Italian": "التبديل إلى الإيطالية",
+ "Switch to English": "التبديل إلى الإنجليزية",
+ "Interface language": "لغة الواجهة",
+ "Other languages": "لغات أخرى"
 }

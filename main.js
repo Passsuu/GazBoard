@@ -33,12 +33,14 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
 // The one place the app knows about the internet, and it only looks.
-const RELEASES_URL = 'https://github.com/fahim9778/GazBoard/releases';
+// Points to this fork so custom builds never pull uncustomized upstream releases.
+const REPO_SLUG = 'Passsuu/GazBoard';
+const RELEASES_URL = `https://github.com/${REPO_SLUG}/releases`;
 // Overridable so the suite can serve a known reply from localhost and test the
 // whole chain - fetch, parse, compare, decide - without depending on the
 // network or on what happens to be released today.
 const UPDATE_API = process.env.GAZBOARD_UPDATE_API
-  || 'https://api.github.com/repos/fahim9778/GazBoard/releases?per_page=30';
+  || `https://api.github.com/repos/${REPO_SLUG}/releases?per_page=30`;
 /*
  * The second way to ask, for when the first is refused.
  *
@@ -52,7 +54,7 @@ const UPDATE_API = process.env.GAZBOARD_UPDATE_API
  * channel guard keeps the Latest badge on it).
  */
 const UPDATE_FILE = process.env.GAZBOARD_UPDATE_FILE
-  || 'https://github.com/fahim9778/GazBoard/releases/latest/download/latest.yml';
+  || `https://github.com/${REPO_SLUG}/releases/latest/download/latest.yml`;
 
 /** The version in a latest.yml, or null. */
 function versionFromLatestYml(text) {
@@ -955,8 +957,58 @@ function createWindow() {
     mainWindow.on(ev, () => send('window:resized'));
   screen.on('display-metrics-changed', () => send('window:resized'));
 
+  let devWatcher = null;
+  if (isDev && !process.argv.includes('--smoke')) {
+    mainWindow.webContents.on('console-message', (_e, level, message, line, src) => {
+      if (/cert_verify|ssl_client/.test(message)) return;
+      const tag = level >= 3 ? 'ERROR' : level === 2 ? 'WARN' : 'LOG';
+      const loc = src ? ` (${String(src).split('/').pop()}:${line})` : '';
+      (level >= 2 ? console.error : console.log)(`[renderer:${tag}] ${message}${loc}`);
+    });
+    mainWindow.webContents.on('render-process-gone', (_e, details) => {
+      console.error(`[renderer:CRASH] ${details.reason} (exitCode=${details.exitCode})`);
+    });
+    let reloadTimer = null;
+    const changed = new Set();
+    try {
+      devWatcher = fs.watch(SRC, { recursive: true }, (_event, filename) => {
+        if (!filename) return;
+        const rel = String(filename).replace(/\\/g, '/');
+        if (/(^|\/)(\.|~)|(\.(tmp|swp|bak))$/.test(rel)) return;
+        changed.add(rel);
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(() => {
+          const files = [...changed];
+          changed.clear();
+          if (!mainWindow || mainWindow.isDestroyed()) return;
+          const allCss = files.length > 0 && files.every((f) => f.endsWith('.css'));
+          if (allCss) {
+            console.log(`[dev] CSS hot-reload (${files.join(', ')})`);
+            mainWindow.webContents.executeJavaScript(`(() => {
+              const stamp = Date.now();
+              for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+                const u = new URL(link.href);
+                u.searchParams.set('hot', stamp);
+                link.href = u.toString();
+              }
+            })()`).catch(() => {});
+          } else {
+            console.log(`[dev] Ricaricamento renderer (${files.slice(0, 4).join(', ')}${files.length > 4 ? '…' : ''})`);
+            mainWindow.webContents.reloadIgnoringCache();
+          }
+        }, 150);
+      });
+      devWatcher.on('error', (err) => console.warn('[dev] Watcher src/:', err.message));
+    } catch (err) {
+      console.warn('[dev] Impossibile attivare hot reload su src/:', err.message);
+    }
+  }
+
   mainWindow.on('close', saveWindowState);
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('closed', () => {
+    if (devWatcher) { try { devWatcher.close(); } catch {} devWatcher = null; }
+    mainWindow = null;
+  });
 
   if (process.argv.includes('--smoke')) {
     mainWindow.webContents.on('console-message', (_e, level, message, line, src) => {
@@ -1473,6 +1525,17 @@ function ipc() {
           const version = f.ok ? versionFromLatestYml(await f.text()) : null;
           if (version) {
             return { ok: true, version, name: 'GazBoard v' + version, url: RELEASES_URL + '/tag/v' + encodeURIComponent(version), prerelease: false, via: 'file' };
+          }
+          // Portable-only releases ship no latest.yml; /releases/latest still redirects to /releases/tag/vX.Y.Z without hitting the API rate limit.
+          if (!process.env.GAZBOARD_UPDATE_FILE) {
+            const latest = await net.fetch(RELEASES_URL + '/latest', {
+              signal: ctl.signal, redirect: 'follow', headers: { 'User-Agent': `GazBoard/${app.getVersion()}` }
+            });
+            const m = /\/releases\/tag\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:[/?#]|$)/.exec(latest.url || '');
+            if (latest.ok && m && desktopRelease(m[1])) {
+              const v = m[1].replace(/^v/i, '');
+              return { ok: true, version: v, name: 'GazBoard v' + v, url: RELEASES_URL + '/tag/' + encodeURIComponent(m[1]), prerelease: false, via: 'redirect' };
+            }
           }
         } catch { /* reported below, as the first refusal */ }
         return { ok: false, error: res.status === 403 || res.status === 429

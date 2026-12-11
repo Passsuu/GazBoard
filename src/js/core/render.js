@@ -102,7 +102,7 @@ export function notebookLayout(sheet, base, z, rtl = false) {
   return { top, marginX, fontPx, baseline, dateX, align: rtl ? 'left' : 'right' };
 }
 
-const LOCALE_FOR = { en: null, bn: 'bn-BD', ar: 'ar-u-nu-arab', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW', es: 'es', 'pt-BR': 'pt-BR' };
+const LOCALE_FOR = { en: null, it: 'it-IT', bn: 'bn-BD', ar: 'ar-u-nu-arab', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW', es: 'es', 'pt-BR': 'pt-BR' };
 const dateFormats = new Map();
 
 /**
@@ -246,6 +246,111 @@ function drawStaves(ctx, bg, cam, base, kind, anchor, bounds, x0, y0, x1, y1, ex
   }
 }
 
+/* ---------- Italian elementary school rulings (Rigatura A, B, C) ----------
+ *
+ * Three progressive school notebook rulings with a pink/magenta vertical margin:
+ *   - rigoA (1st–2nd grade): alternating wide (0.95*base) and narrow (0.60*base)
+ *     horizontal bands, plus light vertical guide columns every 2.0*base.
+ *   - rigoB (3rd grade): repeating 3-band cycle — narrow (0.45*base) for letter
+ *     bodies, followed by two equal wider bands (0.95*base each) for descenders
+ *     and ascenders.
+ *   - rigoC (4th–5th grade): uniform single-spaced horizontal lines (1.0*base)
+ *     with the vertical margin.
+ *
+ * Works on both fixed sheets (margin anchored to each sheet's left edge) and
+ * the infinite canvas (horizontal lines and guide columns tile infinitely, and
+ * the vertical margin stays anchored in world space near the starting left edge
+ * so scrolling down keeps a continuous margin without sliding over ink).
+ */
+export const ELEMENTARY = {
+  margin: '#d46ec9',
+  marginMm: 22,
+  rigoA: { bands: [0.95, 0.60], col: 2.0 },
+  rigoB: { bands: [0.45, 0.95, 0.95], col: 0 },
+  rigoC: { bands: [1.0], col: 0 }
+};
+
+export function elementaryLayout(kind, base) {
+  const spec = ELEMENTARY[kind];
+  if (!spec) return null;
+  const bands = spec.bands.map((f) => f * base);
+  const period = bands.reduce((a, b) => a + b, 0);
+  const offsets = [0];
+  for (let i = 0; i < bands.length - 1; i++) offsets.push(offsets[i] + bands[i]);
+  return { bands, period, offsets, col: spec.col * base, marginWorld: ELEMENTARY.marginMm * MM };
+}
+
+function drawElementary(ctx, bg, cam, base, kind, anchor, bounds, x0, y0, x1, y1, exact) {
+  const L = elementaryLayout(kind, base);
+  if (!L) return;
+  const z = cam.z;
+  const minBand = Math.min(...L.bands);
+  let scale = 1;
+  if (anchor || exact) {
+    while (minBand * z * scale < 3) scale *= 2;
+  } else {
+    // Keep lines locked to handwriting when zooming in; thin out only when zoomed far out.
+    while (minBand * z * scale < 5) scale *= 2;
+  }
+  const period = L.period * z * scale;
+  if (period < 3) return;
+  const offsets = L.offsets.map((o) => o * z * scale);
+
+  const darkPage = isDarkColor(boardPaint(bg.color)) === true;
+  const originY = anchor ? anchor.y : cam.y;
+  const k0 = Math.floor((y0 - originY) / period);
+
+  ctx.globalAlpha = darkPage ? 0.36 : 0.75;
+  ctx.lineWidth = clamp(0.14 * MM * z, 1, 1.5);
+  ctx.beginPath();
+  for (let sy = originY + k0 * period; sy < y1; sy += period) {
+    for (const off of offsets) {
+      const y = sy + off;
+      if (y < y0 - 0.5 || y > y1 + 0.5) continue;
+      const py = Math.round(y) + 0.5;
+      ctx.moveTo(x0, py); ctx.lineTo(x1, py);
+    }
+  }
+
+  const marginX = anchor ? anchor.x + L.marginWorld * z : L.marginWorld * z + cam.x;
+  if (L.col > 0) {
+    const colStep = L.col * z * scale;
+    if (colStep >= 6) {
+      if (anchor) {
+        // Fixed sheet: vertical guide lines to the right of the margin only
+        const c0 = Math.max(1, Math.ceil((x0 - marginX) / colStep));
+        for (let x = marginX + c0 * colStep; x < x1; x += colStep) {
+          const px = Math.round(x) + 0.5;
+          ctx.moveTo(px, y0); ctx.lineTo(px, y1);
+        }
+      } else {
+        // Infinite canvas: extend infinitely across X while keeping the starting left margin strip clean
+        const leftEdgeX = cam.x;
+        const c0 = Math.floor((x0 - marginX) / colStep);
+        for (let k = c0; ; k++) {
+          const x = marginX + k * colStep;
+          if (x > x1) break;
+          if (x < x0 || k === 0) continue;
+          if (x > leftEdgeX + 0.5 && x < marginX - 0.5) continue;
+          const px = Math.round(x) + 0.5;
+          ctx.moveTo(px, y0); ctx.lineTo(px, y1);
+        }
+      }
+    }
+  }
+  ctx.stroke();
+
+  if (marginX >= x0 - 2 && marginX <= x1 + 2) {
+    ctx.strokeStyle = ELEMENTARY.margin;
+    ctx.globalAlpha = darkPage ? 0.68 : 0.88;
+    ctx.lineWidth = clamp(0.35 * MM * z, 1.2, 2.6);
+    ctx.beginPath();
+    const mx = Math.round(marginX) + 0.5;
+    ctx.moveTo(mx, y0); ctx.lineTo(mx, y1);
+    ctx.stroke();
+  }
+}
+
 function drawPattern(ctx, bg, cam, w, h, anchor, bounds, page, exact = false) {
   const pattern = bg.pattern || 'none';
   if (pattern === 'none') return;
@@ -286,6 +391,8 @@ function drawPattern(ctx, bg, cam, w, h, anchor, bounds, page, exact = false) {
 
   if (pattern === 'notebook') {
     drawNotebook(ctx, bg, cam, base, step, anchor, bounds, page, x0, y0, x1, y1);
+  } else if (pattern === 'rigoA' || pattern === 'rigoB' || pattern === 'rigoC') {
+    drawElementary(ctx, bg, cam, base, pattern, anchor, bounds, x0, y0, x1, y1, exact);
   } else if (pattern === 'staff' || pattern === 'tab') {
     drawStaves(ctx, bg, cam, base, pattern, anchor, bounds, x0, y0, x1, y1, exact);
   } else if (pattern === 'grid' || pattern === 'lines' || pattern === 'columns') {

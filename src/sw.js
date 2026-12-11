@@ -52,6 +52,7 @@ const PRECACHE_ASSETS = [
   './locales/bn.json',
   './locales/de.json',
   './locales/es.json',
+  './locales/it.json',
   './locales/pt-BR.json',
   './locales/zh-Hans.json',
   './locales/zh-Hant.json',

@@ -1379,5 +1379,12 @@
  "Update now": "Actualizar ahora",
  "You are running {version}. GazBoard reloads into it - your boards and settings stay exactly as they are.": "Estás usando la {version}. GazBoard se recarga con la nueva versión: tus pizarras y ajustes quedan exactamente como están.",
  "Getting GazBoard {version} ready": "Preparando GazBoard {version}",
- "Close every GazBoard tab and window, then open GazBoard again to finish the update": "Cierra todas las pestañas y ventanas de GazBoard y vuelve a abrirlo para terminar la actualización"
+ "Close every GazBoard tab and window, then open GazBoard again to finish the update": "Cierra todas las pestañas y ventanas de GazBoard y vuelve a abrirlo para terminar la actualización",
+ "1st–2nd grade lines": "Renglones de 1.º y 2.º de primaria",
+ "3rd grade lines": "Renglones de 3.º de primaria",
+ "4th–5th grade lines": "Renglones de 4.º y 5.º de primaria",
+ "Switch to Italian": "Cambiar a italiano",
+ "Switch to English": "Cambiar a inglés",
+ "Interface language": "Idioma de la interfaz",
+ "Other languages": "Otros idiomas"
 }

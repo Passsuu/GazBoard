@@ -7,6 +7,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
+    "dev:watch": "node scripts/dev.js",
     "smoke": "node scripts/smoke.js",
     "smoke:builtin": "node scripts/smoke.js --builtin",
     "smoke:headless": "node scripts/smoke.js --builtin --headless",
@@ -14,6 +15,7 @@
     "test:storage": "node --test test/storage-location.test.js",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable --x64 --publish never",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
     "smoke:mac": "node scripts/smoke.js",
@@ -35,10 +37,10 @@
     "name": "theBoringCodes",
     "email": "fahim9778@gmail.com"
   },
-  "homepage": "https://github.com/fahim9778/GazBoard",
+  "homepage": "https://github.com/Passsuu/GazBoard",
   "repository": {
     "type": "git",
-    "url": "https://github.com/fahim9778/GazBoard"
+    "url": "https://github.com/Passsuu/GazBoard"
   },
   "contributors": [
     {
@@ -165,7 +167,7 @@
     ],
     "publish": {
       "provider": "github",
-      "owner": "fahim9778",
+      "owner": "Passsuu",
       "repo": "GazBoard",
       "releaseType": "release"
     },

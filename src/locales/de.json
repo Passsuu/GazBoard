@@ -1379,5 +1379,12 @@
  "Update now": "Jetzt aktualisieren",
  "You are running {version}. GazBoard reloads into it - your boards and settings stay exactly as they are.": "Sie verwenden {version}. GazBoard lädt die neue Version neu – Ihre Boards und Einstellungen bleiben genau, wie sie sind.",
  "Getting GazBoard {version} ready": "GazBoard {version} wird vorbereitet",
- "Close every GazBoard tab and window, then open GazBoard again to finish the update": "Schließen Sie alle GazBoard-Tabs und -Fenster und öffnen Sie GazBoard dann erneut, um das Update abzuschließen"
+ "Close every GazBoard tab and window, then open GazBoard again to finish the update": "Schließen Sie alle GazBoard-Tabs und -Fenster und öffnen Sie GazBoard dann erneut, um das Update abzuschließen",
+ "1st–2nd grade lines": "Lineatur 1.–2. Klasse",
+ "3rd grade lines": "Lineatur 3. Klasse",
+ "4th–5th grade lines": "Lineatur 4.–5. Klasse",
+ "Switch to Italian": "Auf Italienisch wechseln",
+ "Switch to English": "Auf Englisch wechseln",
+ "Interface language": "Sprache der Oberfläche",
+ "Other languages": "Weitere Sprachen"
 }

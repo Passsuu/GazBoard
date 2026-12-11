@@ -83,6 +83,102 @@ xattr -dr com.apple.quarantine /Applications/GazBoard.app
 
 ---
 
+## Guida rapida (Fork Windows x64 Portable)
+
+Questa fork personalizzata di [GazBoard](https://github.com/fahim9778/GazBoard) (lingua italiana predefinita con switch discreto in inglese nelle Impostazioni e rigature scolastiche elementari) è ottimizzata per lo sviluppo locale su Windows e la distribuzione esclusiva come **eseguibile Portable per Windows x64**, preservando l'intero codice originale, la licenza MIT e le attribuzioni upstream.
+
+### 1. Avvio rapido da sorgente (`Start.bat`)
+
+1. Fai doppio clic su **`Start.bat`** nella cartella principale del progetto (funziona da qualsiasi percorso, anche con spazi).
+2. Lo script verifica automaticamente la presenza di **Node.js** e **npm** (mostrando un messaggio chiaro se mancanti) e, alla prima esecuzione, installa da solo le dipendenze con `npm install`.
+3. Avvia subito GazBoard tramite Electron direttamente dal codice sorgente, senza dover compilare alcun `.exe`.
+
+### 2. Modalità sviluppo con Hot Reload (`Start-Dev.bat`)
+
+1. Fai doppio clic su **`Start-Dev.bat`** nella cartella principale del progetto (oppure esegui `npm run dev:watch` da terminale).
+2. Verifica automaticamente Node.js, npm e dipendenze, poi avvia Electron in modalità sviluppo con DevTools e tutti i log/errori (sia del processo principale sia del renderer) visibili in tempo reale nel terminale.
+3. **Hot reload automatico** (senza dipendenze esterne):
+   - Modifiche ai fogli di stile (`src/css/*.css`): applicate istantaneamente a caldo senza ricaricare la pagina né perdere lo stato della lavagna.
+   - Modifiche a JS, HTML, traduzioni o risorse in `src/`: ricaricamento immediato del renderer senza chiudere Electron.
+   - Modifiche al processo principale (`main.js`, `preload.js`, `updater.js`, `storage-location.js`, `sync/`, `package.json`, ecc.): riavvio automatico di Electron.
+   - Se si verifica un errore di sintassi durante lo sviluppo, il watcher resta attivo e riavvia automaticamente l'app al salvataggio della correzione. Puoi anche forzare un riavvio scrivendo `rs` + Invio nel terminale.
+
+### 3. Compilazione manuale dell'eseguibile Windows Portable
+
+Da terminale nella cartella del progetto (dopo `npm install`):
+
+```bash
+npm run dist:portable
+```
+
+L'eseguibile viene generato in `dist/GazBoard-<versione>-portable.exe` (architettura **Windows x64**):
+
+- È completamente **autonomo**: non richiede installazione né Node.js o librerie esterne sul PC di destinazione.
+- Funziona **100% offline** e direttamente da **chiavetta USB** o cartella locale.
+- Salva lavagne, immagini e impostazioni in modo persistente nella cartella **`GazBoard-Data`** creata automaticamente accanto al file `.exe`.
+- Gli script originali di compilazione (`npm run dist:win`, `npm run dist:mac`, `npm run dist:linux`) restano comunque disponibili e inalterati in `package.json`.
+
+### 4. Generare una build tramite GitHub Actions (senza pubblicare una Release)
+
+1. Apri la scheda **Actions** del repository `Passsuu/GazBoard` su GitHub.
+2. Seleziona il workflow **release** nella colonna a sinistra.
+3. Fai clic su **Run workflow** → seleziona il branch desiderato (es. `main`) → conferma **Run workflow**.
+4. Il workflow esegue automaticamente tutti i test (verifica traduzioni, storage, layout, sync e smoke suite Electron su Windows) e compila esclusivamente `GazBoard-<versione>-portable.exe`.
+5. Al termine puoi scaricare l'eseguibile dalla sezione **Artifacts** della run (`GazBoard-windows-portable`), senza creare alcuna GitHub Release.
+
+### 5. Pubblicare una nuova GitHub Release
+
+1. Aggiorna il campo `"version"` in `package.json` (es. `"6.3.3"`).
+2. *(Opzionale)* Crea il file `release-notes/<versione>.md` con le note di rilascio (se assente, GitHub genera automaticamente le note dai commit).
+3. Esegui commit e push del branch, quindi crea e invia il tag corrispondente:
+
+```bash
+git commit -am "Release 6.3.3"
+git push origin main
+git tag v6.3.3
+git push origin v6.3.3
+```
+
+4. Il workflow **release** verifica automaticamente che il tag `v<versione>` corrisponda esattamente alla versione in `package.json`, esegue tutti i test, compila `GazBoard-<versione>-portable.exe` e pubblica la GitHub Release su `Passsuu/GazBoard` allegando **esclusivamente** l'eseguibile Windows x64 Portable.
+
+*(I workflow automatici per installer Windows NSIS, Microsoft Store, macOS, Linux, Android e web sono disabilitati nella CI automatica di questa fork, ma le relative configurazioni restano preservate nel codice sorgente.)*
+
+### 6. Aggiornare l'eseguibile Portable senza perdere i dati
+
+Il controllo aggiornamenti dell'app punta esclusivamente alle Release di questa fork (**`Passsuu/GazBoard`**) e non scarica mai versioni upstream non personalizzate; inoltre resta completamente disattivato/offline finché non viene abilitato volontariamente in **Impostazioni**.
+
+Per aggiornare a una nuova versione Portable senza perdere nulla:
+
+1. Chiudi GazBoard.
+2. Scarica il nuovo `GazBoard-<nuova-versione>-portable.exe` dalla pagina [Releases](https://github.com/Passsuu/GazBoard/releases) di questa fork.
+3. Sostituisci il vecchio file `.exe` con il nuovo **nella stessa cartella** (o chiavetta USB), **lasciando intatta la cartella `GazBoard-Data`** accanto all'eseguibile.
+4. Avvia il nuovo eseguibile: tutte le lavagne (`GazBoard-Data/boards`), le immagini (`assets`), le cartelle, la lingua e le impostazioni vengono riprese automaticamente.
+
+### 7. Integrare futuri aggiornamenti dal repository upstream
+
+Per integrare gli aggiornamenti dal progetto originale (`fahim9778/GazBoard`) mantenendo le personalizzazioni di questa fork:
+
+```bash
+# 1. Aggiungi il remote upstream (solo la prima volta)
+git remote add upstream https://github.com/fahim9778/GazBoard.git
+
+# 2. Scarica gli aggiornamenti upstream
+git fetch upstream
+
+# 3. Integra i commit nel tuo branch (preferibilmente creando un branch di appoggio)
+git checkout -b merge-upstream
+git merge upstream/main
+```
+
+In caso di conflitti durante il merge, le uniche personalizzazioni della fork da preservare riguardano:
+- **Aggiornamenti e fork**: `REPO_SLUG` / URL in `main.js`, `updater.js`, `src/js/app.js`, `src/js/platform/web-adapter.js` e `package.json` (`publish.owner`, `dist:portable`, `dev:watch`).
+- **Lingua italiana predefinita e rigature elementari**: `src/js/i18n.js`, `src/locales/it.json`, `src/js/core/render.js`, `src/js/ui/palettes.js`, `src/js/ui/panels.js`, `src/css/app.css`.
+- **Workflow CI Windows Portable**: `.github/workflows/release.yml`, `.github/workflows/smoke.yml` (e trigger manuali su `android.yml`, `android-release.yml`, `release-channel-guard.yml`).
+
+Dopo aver risolto eventuali conflitti, riesegui sempre `node scripts/i18n-check.js` e i test prima di fare merge su `main`.
+
+---
+
 ## Running it
 
 ```bash
@@ -90,14 +186,15 @@ npm install      # pulls Electron (~200 MB) — the app's own libraries are alre
 npm start
 ```
 
-Development mode with DevTools: `npm run dev`
+Development mode with DevTools: `npm run dev` (or `npm run dev:watch` / `Start-Dev.bat` for automatic hot reload)
 
 ### Building installers
 
 ```bash
-npm run dist:win     # NSIS installer + portable .exe
-npm run dist:mac     # .dmg + .zip
-npm run dist:linux   # AppImage + .deb
+npm run dist:portable  # Windows x64 portable .exe only
+npm run dist:win       # NSIS installer + portable .exe
+npm run dist:mac       # .dmg + .zip
+npm run dist:linux     # AppImage + .deb
 ```
 
 Installers land in `dist/`. Build on the target OS (or use a CI matrix) — electron-builder

@@ -12,12 +12,11 @@
 # channel-aware updater. It copies the newest Android APK onto the matching
 # desktop release so those old clients, which still ask GitHub for one global
 # /releases/latest object, can escape onto the fixed updater once.
+# Disabled for automatic runs in this Windows x64 Portable fork (only desktop portable releases are published).
+# Preserved for manual invocation (Run workflow) and upstream compatibility.
 name: Release channel guard
 
 on:
-  workflow_run:
-    workflows: ["Android release"]
-    types: [completed]
   workflow_dispatch:
     inputs:
       bridge_legacy_android:
