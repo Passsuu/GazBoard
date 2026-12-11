@@ -47,6 +47,118 @@ export function createPanels(app) {
   const body = document.getElementById('panelBody');
   let currentKey = null;
   let currentRender = null;
+  let storageDeleteToken = null;
+  let boardsRenderSeq = 0;
+
+  async function chooseBoardsFolder({ onStatus } = {}) {
+    if (!window.board?.storage) return;
+    const picked = await window.board.storage.choose();
+    if (!picked?.ok) {
+      const reason = picked?.reason || picked?.error;
+      if (reason) {
+        const msg = `${t('Could not change the boards folder')}: ${reason}`;
+        if (onStatus) onStatus(msg, true); else app.toast(msg, 'help', 6000);
+      }
+      return;
+    }
+    if (picked.unchanged) return;
+    const currentCount = ((await window.board.boards.list()) || []).length;
+    const mode = await app.choose(t('Change boards folder?'), picked.isEmpty
+      ? t('The selected folder is empty. Copy your {n} current boards there, or start empty?', { n: currentCount })
+      : t('The selected folder already has {n} boards. Use those as is, or copy your boards in while keeping both on a name clash?', { n: picked.existingBoards || 0 }),
+    picked.isEmpty
+      ? [{ id: 'copy', label: t('Copy my boards here'), primary: true }, { id: 'empty', label: t('Start empty') }]
+      : [{ id: 'use-as-is', label: t('Use as is'), primary: true }, { id: 'copy-merge', label: t('Copy and keep both') }]);
+    if (!mode) return;
+    const progress = app.showProgress(t('Changing boards folder'), t('Saving the open board and changing storage…'));
+    let result;
+    try { result = await window.board.storage.apply({ path: picked.path, mode }); }
+    catch (error) { result = { ok: false, error: error.message || String(error) }; }
+    finally { progress.close(); }
+    const isError = !result?.ok;
+    const msg = result?.ok ? t('Boards folder changed') : `${t('Could not change the boards folder')}: ${result?.error || ''}`;
+    storageDeleteToken = result?.deleteToken || null;
+    if (onStatus) onStatus(msg, isError); else app.toast(msg, isError ? 'help' : 'check', isError ? 6000 : 3500);
+    return result;
+  }
+
+  async function resetBoardsFolder({ onStatus } = {}) {
+    if (!window.board?.storage) return;
+    const destination = await window.board.storage.get();
+    if (!destination.isCustom) return;
+    const currentCount = ((await window.board.boards.list()) || []).length;
+    const mode = await app.choose(t('Reset boards folder?'), destination.defaultIsEmpty
+      ? t('The default folder is empty. Copy your {n} current boards there, or start empty?', { n: currentCount })
+      : t('The default folder already has {n} boards. Use those as is, or copy your boards in while keeping both on a name clash?', { n: destination.defaultExistingBoards || 0 }),
+    destination.defaultIsEmpty
+      ? [{ id: 'copy', label: t('Copy my boards here'), primary: true }, { id: 'empty', label: t('Start empty') }]
+      : [{ id: 'use-as-is', label: t('Use as is'), primary: true }, { id: 'copy-merge', label: t('Copy and keep both') }]);
+    if (!mode) return;
+    const progress = app.showProgress(t('Resetting boards folder'), t('Saving the open board and changing storage…'));
+    let result;
+    try { result = await window.board.storage.reset({ mode }); }
+    catch (error) { result = { ok: false, error: error.message || String(error) }; }
+    finally { progress.close(); }
+    const isError = !result?.ok;
+    const msg = result?.ok ? t('Boards folder reset to default') : `${t('Could not reset the boards folder')}: ${result?.error || ''}`;
+    storageDeleteToken = result?.deleteToken || null;
+    if (onStatus) onStatus(msg, isError); else app.toast(msg, isError ? 'help' : 'check', isError ? 6000 : 3500);
+    return result;
+  }
+
+  async function trashOldBoardsCopies({ onStatus } = {}) {
+    if (!window.board?.storage || !storageDeleteToken) return;
+    const result = await window.board.storage.deleteOld(storageDeleteToken);
+    if (result?.ok) {
+      storageDeleteToken = null;
+      const msg = t('Old copies moved to Trash');
+      if (onStatus) onStatus(msg, false); else app.toast(msg, 'check');
+    } else if (!result?.canceled) {
+      const msg = `${t('Could not remove old copies')}: ${result?.error || ''}`;
+      if (onStatus) onStatus(msg, true); else app.toast(msg, 'help', 6000);
+    }
+    return result;
+  }
+
+  function electronStorageFooter(i, count) {
+    const dir = i.boardsDir || i.userData + '/boards';
+    const canChoose = !!window.board?.storage;
+    const isCustom = !!i.storage?.isCustom;
+    const fallbackBanner = i.storage?.status === 'fallback'
+      ? h('div', { style: 'padding:8px 10px;margin-bottom:8px;border:1px solid rgba(255,185,0,.4);border-radius:6px;background:rgba(255,185,0,.12);font-size:12px;line-height:1.5;color:var(--text)' },
+        t('The chosen boards folder is unavailable. GazBoard is using the default folder for this session.'))
+      : null;
+    const pathEl = canChoose
+      ? h('button', {
+          class: 'storage-path-btn', type: 'button', 'data-storage-path': '1',
+          title: t('Change folder…'),
+          onclick: async () => { await chooseBoardsFolder(); }
+        },
+        h('span', { class: 'sp-icon', html: icon('folder', 15) }),
+        h('code', {}, dir),
+        h('span', { class: 'sp-change' }, t('Change folder…')))
+      : h('code', { style: 'font-size:11px;display:block;margin:4px 0 8px;word-break:break-all' }, dir);
+    const openBtn = h('button', { class: 'btn', onclick: () => {
+      if (window.board.openBoardsFolder) window.board.openBoardsFolder();
+      else window.board.showItem(dir);
+    } }, t('Open that folder'));
+    const actions = h('div', { class: 'storage-foot-actions' },
+      canChoose ? h('button', { class: 'btn', 'data-change-folder': '1', onclick: async () => { await chooseBoardsFolder(); } }, t('Change folder…')) : null,
+      openBtn,
+      canChoose && isCustom ? h('button', { class: 'btn', 'data-reset-folder': '1', onclick: async () => { await resetBoardsFolder(); } }, t('Reset to default')) : null,
+      canChoose && storageDeleteToken ? h('button', { class: 'btn', 'data-trash-old': '1', onclick: async () => {
+        await trashOldBoardsCopies();
+        if (currentKey === 'boards') boards({ stay: true });
+      } }, t('Move old copies to Trash…')) : null
+    );
+    return h('div', { style: 'margin-top:16px;padding-top:12px;border-top:1px solid var(--stroke);font-size:12px;color:var(--text-2);line-height:1.6' },
+      fallbackBanner,
+      h('div', {}, count === 1
+        ? t('{n} board, saved on this computer at:', { n: count })
+        : t('{n} boards, saved on this computer at:', { n: count })),
+      pathEl,
+      actions);
+  }
 
   document.getElementById('panelClose').addEventListener('click', close);
 
@@ -67,7 +179,7 @@ export function createPanels(app) {
     }, 160);
   }
 
-  function open(key, label, render) {
+  function open(key, label, render, { snap = false } = {}) {
     if (currentKey === key) { close(); return; }
     currentKey = key;
     currentRender = render;
@@ -75,8 +187,10 @@ export function createPanels(app) {
     body.innerHTML = '';
     body.appendChild(render());
     // My boards is a whole page, not a strip down the side (see boards()).
+    if (snap) panel.classList.add('snap');
     panel.classList.toggle('page', key === 'boards' && app.settings.boardsPage !== false);
     panel.classList.add('open');
+    if (snap) { void panel.offsetWidth; panel.classList.remove('snap'); }
   }
 
   /** Redraw the open panel in place - used when a control changes its own state. */
@@ -1204,7 +1318,7 @@ export function createPanels(app) {
       const info = h('div', { style: 'font-size:12px;color:var(--text-2);line-height:1.6' });
       const storage = window.board?.storage ? h('div', {}) : null;
       let storageMessage = '', storageMessageIsError = false;
-      let storageDeleteToken = null;
+      const setStorageStatus = (msg, isError) => { storageMessage = msg; storageMessageIsError = !!isError; };
       const drawStorage = async () => {
         if (!storage) return;
         // app:info already says where the boards are; storage.get() also counts the boards in the
@@ -1217,57 +1331,16 @@ export function createPanels(app) {
           h('code', { style: 'font-size:11px;display:block;word-break:break-all;margin-bottom:8px' }, path),
           h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' },
             h('button', { class: 'btn', onclick: async () => {
-              const picked = await window.board.storage.choose();
-              if (!picked?.ok) {
-                const reason = picked?.reason || picked?.error;
-                if (reason) { storageMessage = `${t('Could not change the boards folder')}: ${reason}`; storageMessageIsError = true; await drawStorage(); }
-                return;
-              }
-              if (picked.unchanged) return;
-              const currentCount = ((await window.board.boards.list()) || []).length;
-              const mode = await app.choose(t('Change boards folder?'), picked.isEmpty
-                ? t('The selected folder is empty. Copy your {n} current boards there, or start empty?', { n: currentCount })
-                : t('The selected folder already has {n} boards. Use those as is, or copy your boards in while keeping both on a name clash?', { n: picked.existingBoards || 0 }),
-              picked.isEmpty
-                ? [{ id: 'copy', label: t('Copy my boards here'), primary: true }, { id: 'empty', label: t('Start empty') }]
-                : [{ id: 'use-as-is', label: t('Use as is'), primary: true }, { id: 'copy-merge', label: t('Copy and keep both') }]);
-              if (!mode) return;
-              const progress = app.showProgress(t('Changing boards folder'), t('Saving the open board and changing storage…'));
-              let result;
-              try { result = await window.board.storage.apply({ path: picked.path, mode }); }
-              catch (error) { result = { ok: false, error: error.message || String(error) }; }
-              finally { progress.close(); }
-              storageMessageIsError = !result?.ok;
-              storageMessage = result?.ok ? t('Boards folder changed') : `${t('Could not change the boards folder')}: ${result?.error || ''}`;
-              storageDeleteToken = result?.deleteToken || null;
+              await chooseBoardsFolder({ onStatus: setStorageStatus });
               await drawStorage();
             } }, t('Change folder…')),
             h('button', { class: 'btn', onclick: async () => {
-              const destination = await window.board.storage.get();
-              if (!destination.isCustom) return;
-              const currentCount = ((await window.board.boards.list()) || []).length;
-              const mode = await app.choose(t('Reset boards folder?'), destination.defaultIsEmpty
-                ? t('The default folder is empty. Copy your {n} current boards there, or start empty?', { n: currentCount })
-                : t('The default folder already has {n} boards. Use those as is, or copy your boards in while keeping both on a name clash?', { n: destination.defaultExistingBoards || 0 }),
-              destination.defaultIsEmpty
-                ? [{ id: 'copy', label: t('Copy my boards here'), primary: true }, { id: 'empty', label: t('Start empty') }]
-                : [{ id: 'use-as-is', label: t('Use as is'), primary: true }, { id: 'copy-merge', label: t('Copy and keep both') }]);
-              if (!mode) return;
-              const progress = app.showProgress(t('Resetting boards folder'), t('Saving the open board and changing storage…'));
-              let result;
-              try { result = await window.board.storage.reset({ mode }); }
-              catch (error) { result = { ok: false, error: error.message || String(error) }; }
-              finally { progress.close(); }
-              storageMessageIsError = !result?.ok;
-              storageMessage = result?.ok ? t('Boards folder reset to default') : `${t('Could not reset the boards folder')}: ${result?.error || ''}`;
-              storageDeleteToken = result?.deleteToken || null;
+              await resetBoardsFolder({ onStatus: setStorageStatus });
               await drawStorage();
             } }, t('Reset to default')),
             h('button', { class: 'btn', onclick: () => window.board.openBoardsFolder?.() }, t('Open folder'))),
           storageDeleteToken ? h('button', { class: 'btn', style: 'margin-top:8px', onclick: async () => {
-            const result = await window.board.storage.deleteOld(storageDeleteToken);
-            if (result?.ok) { storageDeleteToken = null; storageMessage = t('Old copies moved to Trash'); storageMessageIsError = false; }
-            else if (!result?.canceled) { storageMessage = `${t('Could not remove old copies')}: ${result?.error || ''}`; storageMessageIsError = true; }
+            await trashOldBoardsCopies({ onStatus: setStorageStatus });
             await drawStorage();
           } }, t('Move old copies to Trash…')) : null,
           h('p', { style: 'font-size:12px;color:var(--text-2);line-height:1.6;margin-bottom:0' }, t('Tip: pick a folder inside Nextcloud, Dropbox or Syncthing to sync your boards. Use GazBoard on one computer at a time.'))
@@ -1306,6 +1379,11 @@ export function createPanels(app) {
               () => s.theme || 'system',
               (v) => { s.theme = v; app.saveSettings(); rerender(); }),
             t('System follows whatever your computer or phone is set to, and changes with it. Light and Dark override that. Exports and printing are always on white paper, whichever you pick, so a board you share looks the same to everyone.')),
+          row(t('Toolbar position'),
+            mkChoice([['bottom', t('Bottom')], ['top', t('Top')], ['left', t('Left')], ['right', t('Right')]],
+              () => s.toolbarPosition || 'bottom',
+              (v) => { app.setToolbarPosition(v); rerender(); }),
+            t('Choose which edge of the screen holds the drawing toolbar.')),
         ),
         h('div', { class: 'section' },
           h('h5', {}, t('Inking')),
@@ -1877,15 +1955,17 @@ export function createPanels(app) {
   }
 
   async function boardsGallery(opts = {}) {
+    const seq = ++boardsRenderSeq;
     // Re-drawing in place (after a move, a new folder, a step into a folder)
     // must not go through open(), which treats a second open as "close". And
     // asking for My boards while it is already showing just refreshes it: it
     // covers the whole window, so there is no button behind it to toggle.
     if (!(currentKey === 'boards' && document.getElementById('boardList'))) {
       searchWords = '';          // a fresh look at My boards starts with no search
-      open('boards', t('My boards'), () => h('div', { id: 'boardList' }, h('p', { style: 'color:var(--text-2)' }, t('Loading…'))));
+      open('boards', t('My boards'), () => h('div', { id: 'boardList' }, h('p', { style: 'color:var(--text-2)' }, t('Loading…'))), { snap: !!opts.snap });
     }
     const all = await window.board.boards.list();
+    if (seq !== boardsRenderSeq) return;
     if (!all.some((b) => b.id === app.store.doc.id)) all.unshift({
       id: app.store.doc.id, name: app.store.doc.name, objects: app.store.count, modified: app.store.doc.modified
     });
@@ -2105,17 +2185,9 @@ export function createPanels(app) {
     // people where, and letting them open it, is worth more than any reassurance
     // in a settings screen.
     window.board.info().then((i) => {
-      if (!document.getElementById('boardList')) return;
+      if (seq !== boardsRenderSeq || !main.isConnected) return;
       if (i.electron) {
-        const foot = h('div', { style: 'margin-top:16px;padding-top:12px;border-top:1px solid var(--stroke);font-size:12px;color:var(--text-2);line-height:1.6' },
-          h('div', {}, all.length === 1
-            ? t('{n} board, saved on this computer at:', { n: all.length })
-            : t('{n} boards, saved on this computer at:', { n: all.length })),
-          h('code', { style: 'font-size:11px;display:block;margin:4px 0 8px;word-break:break-all' }, i.boardsDir || i.userData + '/boards'),
-          h('button', { class: 'btn', style: 'width:100%', onclick: () => {
-            if (window.board.openBoardsFolder) window.board.openBoardsFolder();
-            else window.board.showItem(i.boardsDir || i.userData + '/boards');
-          } }, t('Open that folder')));
+        const foot = electronStorageFooter(i, all.length);
         main.appendChild(h('p', { class: 'gal-note' }, t('Choose boards to export. One saves as a .gazboard file; several save together in a ZIP. Extract the ZIP to open its boards.'))); foot.appendChild(backupButtons()); main.appendChild(foot);
       } else if (i.isAndroid) {
         offerSafeCopy(main, all.length);
@@ -2368,13 +2440,15 @@ export function createPanels(app) {
   }
 
   async function boardsList(opts = {}) {
+    const seq = ++boardsRenderSeq;
     // Re-drawing in place (after a move, a new folder, a step into a folder)
     // must not go through open(), which treats a second open as "close".
     if (!(opts && opts.stay && currentKey === 'boards' && document.getElementById('boardList'))) {
       searchWords = '';          // a fresh look at My boards starts with no search
-      open('boards', t('My boards'), () => h('div', { id: 'boardList' }, h('p', { style: 'color:var(--text-2)' }, t('Loading…'))));
+      open('boards', t('My boards'), () => h('div', { id: 'boardList' }, h('p', { style: 'color:var(--text-2)' }, t('Loading…'))), { snap: !!opts.snap });
     }
     const all = await window.board.boards.list();
+    if (seq !== boardsRenderSeq) return;
     if (!all.some((b) => b.id === app.store.doc.id)) all.unshift({
       id: app.store.doc.id, name: app.store.doc.name, objects: app.store.count, modified: app.store.doc.modified
     });
@@ -2552,17 +2626,9 @@ export function createPanels(app) {
     // people where, and letting them open it, is worth more than any reassurance
     // in a settings screen.
     window.board.info().then((i) => {
-      if (!document.getElementById('boardList')) return;
+      if (seq !== boardsRenderSeq || !host.isConnected) return;
       if (i.electron) {
-        const foot = h('div', { style: 'margin-top:16px;padding-top:12px;border-top:1px solid var(--stroke);font-size:12px;color:var(--text-2);line-height:1.6' },
-          h('div', {}, all.length === 1
-            ? t('{n} board, saved on this computer at:', { n: all.length })
-            : t('{n} boards, saved on this computer at:', { n: all.length })),
-          h('code', { style: 'font-size:11px;display:block;margin:4px 0 8px;word-break:break-all' }, i.boardsDir || i.userData + '/boards'),
-          h('button', { class: 'btn', style: 'width:100%', onclick: () => {
-            if (window.board.openBoardsFolder) window.board.openBoardsFolder();
-            else window.board.showItem(i.boardsDir || i.userData + '/boards');
-          } }, t('Open that folder')));
+        const foot = electronStorageFooter(i, all.length);
         foot.appendChild(backupButtons()); host.appendChild(foot);
       } else if (i.isAndroid) {
         offerSafeCopy(host, all.length);

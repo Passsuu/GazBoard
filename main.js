@@ -625,15 +625,14 @@ async function trashOldStorageCopies(token) {
 }
 
 /**
- * What picking this folder would mean, without touching it yet: the GazBoard
- * folder inside it, and whether that already has boards (a second computer
- * pointing at the same synced folder) or will start empty. Nothing is created
- * until the person has said what to do - backing out of the question leaves
- * no stray folder behind.
+ * What picking this folder would mean, without touching it yet: the exact
+ * folder chosen by the user, and whether that already has boards or will start
+ * empty. Nothing is created until the person has said what to do - backing out
+ * of the question leaves no stray folder behind.
  */
 function checkPickedFolder(selected) {
-  const target = StorageLocation.boardsFolderFor(selected);
-  if (path.resolve(target) === path.resolve(dataDir()))
+  const target = path.resolve(selected);
+  if (target === path.resolve(dataDir()))
     return { ok: true, path: dataDir(), isEmpty: false, existingBoards: 0, unchanged: true };
   const rules = { currentDir: dataDir(), protectedDir: defaultDataDir(), appPath: app.getAppPath(), create: false };
   if (fs.existsSync(target)) return StorageLocation.validateBoardsDir(target, rules);
@@ -673,7 +672,8 @@ async function applyStorageLocation(target, mode, reset = false) {
       await fsp.mkdir(checked.path, { recursive: true });
       result = await copyStorageContents(dataDir(), checked.path, { merge: mode === 'copy-merge' });
     }
-    if (reset) {
+    const isDefaultTarget = path.resolve(checked.path) === path.resolve(defaultDataDir());
+    if (reset || isDefaultTarget) {
       try { fs.unlinkSync(StorageLocation.configFile(app.getPath('userData'))); }
       catch (e) { if (e.code !== 'ENOENT') throw e; }
       storedStorageLocation = null;
@@ -2059,7 +2059,7 @@ async function prepareConfiguredStorage() {
       defaultPath: pickerStart(activeDataDir)
     });
     if (picked.canceled || !picked.filePaths[0]) continue;
-    const valid = StorageLocation.validateBoardsDir(StorageLocation.boardsFolderFor(picked.filePaths[0]), {
+    const valid = StorageLocation.validateBoardsDir(path.resolve(picked.filePaths[0]), {
       currentDir: activeDataDir, protectedDir: defaultDataDir(), appPath: app.getAppPath()
     });
     if (!valid.ok) {

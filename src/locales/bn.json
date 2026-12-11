@@ -1386,5 +1386,13 @@
  "Switch to Italian": "ইতালীয় ভাষায় পরিবর্তন করুন",
  "Switch to English": "ইংরেজি ভাষায় পরিবর্তন করুন",
  "Interface language": "অ্যাপের ভাষা",
- "Other languages": "অন্যান্য ভাষা"
+ "Other languages": "অন্যান্য ভাষা",
+ "Toolbar position": "টুলবারের অবস্থান",
+ "Bottom": "নিচে",
+ "Top": "উপরে",
+ "Left": "বামে",
+ "Right": "ডানে",
+ "Choose which edge of the screen holds the drawing toolbar.": "স্ক্রিনের কোন প্রান্তে আঁকার টুলবার থাকবে তা বেছে নিন।",
+ "Custom thickness ({min}–{max} px)": "কাস্টম পুরুত্ব ({min}–{max} px)",
+ "Custom thickness": "কাস্টম পুরুত্ব"
 }

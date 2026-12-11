@@ -71,6 +71,8 @@ export const DEFAULT_SETTINGS = {
   // override it. System is the default because a whiteboard that quietly
   // matches the rest of the desktop is less surprising than one that picks.
   theme: 'system',
+  // Which edge of the stage holds the drawing toolbar: 'bottom' | 'top' | 'left' | 'right'.
+  toolbarPosition: 'bottom',
   // Deliberately absent: `pens`, the map of pens the user has recoloured.
   // DEFAULT_SETTINGS is spread shallowly, so an object literal here would be
   // THE SAME object in every settings copy - and the first recolouring would
@@ -313,7 +315,14 @@ class App {
     this.initSync();
     // startupSettled tells the device tests (and anything else that needs to know) that
     // the board on screen is the one GazBoard opened on, not a stand-in about to be replaced.
-    this.restoreLastBoard().finally(() => {
+    this.restoreLastBoard().finally(async () => {
+      try {
+        const info = await this.appInfo();
+        const openDashboard = !window.board?.smoke && !info?.smoke
+          && !this.boardOpenedExplicitly && !info?.pendingBoardFile
+          && !this.panels?.open && !this.interaction?.action;
+        if (openDashboard) await this.panels.boards({ snap: true });
+      } catch { /* fall through to the board underneath */ }
       this.startupSettled = true;
       // the board is drawn on the next frame; then the window can come up on it. A window not shown yet
       // may get no frames at all (that is what it is waiting for), so a short timer stands in for one.
@@ -385,6 +394,7 @@ class App {
       // one that gets filed into.
       s.folders = Array.isArray(s.folders) ? s.folders.map((f) => ({ ...f })) : [];
       s.boardFolders = s.boardFolders && typeof s.boardFolders === 'object' ? { ...s.boardFolders } : {};
+      if (!['bottom', 'top', 'left', 'right'].includes(s.toolbarPosition)) s.toolbarPosition = 'bottom';
       return s;
     } catch { return { ...DEFAULT_SETTINGS }; }
   }
@@ -1239,7 +1249,7 @@ class App {
     this.mathEditor?.close();
     // A board asked for by name is what the person wants to see: the My boards
     // page, if it is up, steps aside for it.
-    if (!opts.startup && this.panels?.page) this.panels.close();
+    if (!opts.startup && !opts.keepPanel && this.panels?.page) this.panels.close();
     // a board that arrived carrying its PDFs (a .gazboard file): held until it is saved here
     data = adoptPdfs(await this.resolveAssets(data));
     this.store.load(data);
@@ -3465,6 +3475,14 @@ class App {
    * asked", and answering it on somebody's behalf is not a default, it is a
    * decision about the network.
    */
+  setToolbarPosition(pos) {
+    if (!['bottom', 'top', 'left', 'right'].includes(pos)) return;
+    this.settings.toolbarPosition = pos;
+    this.saveSettings();
+    closePopover();
+    this.syncUI();
+  }
+
   resetSettings() {
     const keep = {
       sync: this.settings.sync,
@@ -4744,6 +4762,7 @@ class App {
       // Set before the await, not after: restoreLastBoard is in flight and must
       // see this the moment the file arrives, not once it has finished loading.
       this.boardOpenedExplicitly = true;
+      if (this.panels?.open) this.panels.close();
       // fire-and-forget from the main process: nothing is waiting on it, so a
       // failure has to be reported here rather than escaping as a rejection
       this.loadBoard(data).catch(() => this.toast(t('Could not open that board')));
@@ -4871,7 +4890,7 @@ class App {
       this._unsaved = false;
       const here = await window.board.boards.load(this.store.doc.id);
       const r = here ? { board: here } : await window.board.boards.resume();
-      if (r?.board) await this.loadBoard(r.board, { claimed: true });
+      if (r?.board) await this.loadBoard(r.board, { claimed: true, keepPanel: true });
       else this.newBoard(true);
     } catch (e) { console.warn('[storage] could not open a board from the new folder:', e); }
   }

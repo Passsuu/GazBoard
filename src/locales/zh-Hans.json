@@ -1386,5 +1386,13 @@
  "Switch to Italian": "切换为意大利语",
  "Switch to English": "切换为英语",
  "Interface language": "界面语言",
- "Other languages": "其他语言"
+ "Other languages": "其他语言",
+ "Toolbar position": "工具栏位置",
+ "Bottom": "底部",
+ "Top": "顶部",
+ "Left": "左侧",
+ "Right": "右侧",
+ "Choose which edge of the screen holds the drawing toolbar.": "选择绘图工具栏停靠在屏幕的哪一侧。",
+ "Custom thickness ({min}–{max} px)": "自定义粗细（{min}–{max} 像素）",
+ "Custom thickness": "自定义粗细"
 }

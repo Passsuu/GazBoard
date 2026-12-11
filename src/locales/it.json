@@ -1386,5 +1386,13 @@
  "Whiteboard tools": "Strumenti della lavagna",
  "Fit this page in the window": "Adatta questa pagina alla finestra",
  "Add a page": "Aggiungi una pagina",
- "More page actions": "Altre azioni pagina"
+ "More page actions": "Altre azioni pagina",
+ "Toolbar position": "Posizione della barra degli strumenti",
+ "Bottom": "In basso",
+ "Top": "In alto",
+ "Left": "A sinistra",
+ "Right": "A destra",
+ "Choose which edge of the screen holds the drawing toolbar.": "Scegli su quale lato dello schermo posizionare la barra degli strumenti.",
+ "Custom thickness ({min}–{max} px)": "Spessore personalizzato ({min}–{max} px)",
+ "Custom thickness": "Spessore personalizzato"
 }

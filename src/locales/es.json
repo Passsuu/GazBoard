@@ -1386,5 +1386,13 @@
  "Switch to Italian": "Cambiar a italiano",
  "Switch to English": "Cambiar a inglés",
  "Interface language": "Idioma de la interfaz",
- "Other languages": "Otros idiomas"
+ "Other languages": "Otros idiomas",
+ "Toolbar position": "Posición de la barra de herramientas",
+ "Bottom": "Abajo",
+ "Top": "Arriba",
+ "Left": "Izquierda",
+ "Right": "Derecha",
+ "Choose which edge of the screen holds the drawing toolbar.": "Elige en qué borde de la pantalla colocar la barra de herramientas de dibujo.",
+ "Custom thickness ({min}–{max} px)": "Grosor personalizado ({min}–{max} px)",
+ "Custom thickness": "Grosor personalizado"
 }

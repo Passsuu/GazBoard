@@ -56,11 +56,20 @@ export function initPresentBar(app) {
    */
   document.addEventListener('pointermove', (e) => {
     if (!app.presenting || app.presentToolsPinned || e.buttons) return;
+    const pos = document.getElementById('toolbar')?.dataset?.pos || 'bottom';
+    const vw = window.innerWidth || 0;
     const vh = window.innerHeight || 0;
-    const near = e.clientY >= vh - TOOLS_EDGE;
+    const near = pos === 'top' ? e.clientY <= TOOLS_EDGE
+      : pos === 'left' ? e.clientX <= TOOLS_EDGE
+      : pos === 'right' ? e.clientX >= vw - TOOLS_EDGE
+      : e.clientY >= vh - TOOLS_EDGE;
+    const far = pos === 'top' ? e.clientY > TOOLS_EDGE * 2
+      : pos === 'left' ? e.clientX > TOOLS_EDGE * 2
+      : pos === 'right' ? e.clientX < vw - TOOLS_EDGE * 2
+      : e.clientY < vh - TOOLS_EDGE * 2;
     const onBar = e.target instanceof Element && !!e.target.closest('#toolbar, .pop');
     if (near) document.body.classList.add('show-tools');
-    else if (!onBar && e.clientY < vh - TOOLS_EDGE * 2) document.body.classList.remove('show-tools');
+    else if (!onBar && far) document.body.classList.remove('show-tools');
   }, { passive: true });
 }
 

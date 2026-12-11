@@ -1386,5 +1386,13 @@
  "Switch to Italian": "Auf Italienisch wechseln",
  "Switch to English": "Auf Englisch wechseln",
  "Interface language": "Sprache der Oberfläche",
- "Other languages": "Weitere Sprachen"
+ "Other languages": "Weitere Sprachen",
+ "Toolbar position": "Position der Werkzeugleiste",
+ "Bottom": "Unten",
+ "Top": "Oben",
+ "Left": "Links",
+ "Right": "Rechts",
+ "Choose which edge of the screen holds the drawing toolbar.": "Wählen Sie, an welchem Bildschirmrand die Zeichenwerkzeugleiste angezeigt wird.",
+ "Custom thickness ({min}–{max} px)": "Benutzerdefinierte Stärke ({min}–{max} px)",
+ "Custom thickness": "Benutzerdefinierte Stärke"
 }

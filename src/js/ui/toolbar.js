@@ -1,7 +1,7 @@
 // Bottom tool pill + its option popovers, plus the top bar wiring.
 
 import { icon } from './icons.js';
-import { openPopover, closePopover, h, isOpen } from './popover.js';
+import { openPopover, closePopover, repositionPopover, h, isOpen } from './popover.js';
 import {
   PEN_COLORS, PEN_EFFECTS, NEON_COLORS, HIGHLIGHTER_COLORS, NOTE_COLORS, TEXT_COLORS,
   SHAPE_STROKES, SHAPE_FILLS, SHAPES, SHAPE_LABELS, shapeIcon,
@@ -194,6 +194,7 @@ function buildDesktopTray(app, bar) {
 
   iconTool({ cmd: 'undo', icon: 'undo', title: t('Undo (Ctrl+Z)'), onClick: () => app.command('undo') });
   iconTool({ cmd: 'redo', icon: 'redo', title: t('Redo (Ctrl+Y)'), onClick: () => app.command('redo') });
+  iconTool({ cmd: 'dock', icon: 'dockBottom', pop: 'dock', title: t('Toolbar position'), onClick: (e, b) => openDockPopover(app, b) });
   iconTool({ cmd: 'more', icon: 'more', pop: 'more', title: t('More'), onClick: (e, b) => openMorePopover(app, b) });
 }
 
@@ -529,6 +530,109 @@ function sizeRow(sizes, current, onPick, color = '#201f1e') {
   return wrap;
 }
 
+const PEN_WIDTH_MIN = 1;
+const PEN_WIDTH_MAX = 120;
+
+function penSizeControl(presets, current, onPick, color = '#201f1e', { min = PEN_WIDTH_MIN, max = PEN_WIDTH_MAX } = {}) {
+  const dotColor = inkPaint(color);
+  const darkEdge = isDarkBoard() && isDarkColor(dotColor, 0.2);
+  const clampWidth = (v) => Math.max(min, Math.min(max, Math.round(Number(v) || min)));
+  let value = clampWidth(current);
+
+  const row = h('div', { class: 'sizes' });
+  const presetBtns = new Map();
+  for (const s of presets) {
+    const b = h('button', { class: 'size' + (s === value ? ' active' : ''), title: t('{s} px', { s }) });
+    const dotSize = Math.max(4, Math.min(22, s));
+    b.innerHTML = `<i style="width:${dotSize}px;height:${dotSize}px;background:${dotColor}"${darkEdge ? ' class="ink-edge"' : ''}></i>`;
+    b.addEventListener('click', () => apply(s, { syncNum: true }));
+    presetBtns.set(s, b);
+    row.appendChild(b);
+  }
+
+  const isCustomInitial = !presets.includes(value);
+  const customBtn = h('button', {
+    class: 'size size-custom' + (isCustomInitial ? ' active' : ''),
+    'data-custom-size': '1',
+    title: t('Custom thickness ({min}–{max} px)', { min, max }),
+    'aria-label': t('Custom thickness'),
+    'aria-expanded': isCustomInitial ? 'true' : 'false'
+  });
+  const renderCustomBtn = (v) => {
+    if (presets.includes(v)) customBtn.innerHTML = icon('sliders', 16);
+    else customBtn.innerHTML = `<span class="size-custom-val">${v}</span>`;
+  };
+  renderCustomBtn(value);
+  row.appendChild(customBtn);
+
+  const previewDot = h('i', { class: darkEdge ? 'ink-edge' : '' });
+  previewDot.style.background = dotColor;
+  const updatePreview = (v) => {
+    const d = Math.max(2, Math.min(28, Math.round(Math.sqrt(v / max) * 28)));
+    previewDot.style.width = d + 'px';
+    previewDot.style.height = d + 'px';
+  };
+  updatePreview(value);
+
+  const slider = h('input', {
+    type: 'range', class: 'slider size-custom-slider',
+    min: String(min), max: String(max), step: '1', value: String(value),
+    'aria-label': t('Custom thickness')
+  });
+  const num = h('input', {
+    type: 'number', class: 'size-custom-num',
+    min: String(min), max: String(max), step: '1', value: String(value),
+    'aria-label': t('Thickness')
+  });
+
+  const apply = (raw, { syncNum = true } = {}) => {
+    const v = clampWidth(raw);
+    value = v;
+    slider.value = String(v);
+    if (syncNum) num.value = String(v);
+    updatePreview(v);
+    renderCustomBtn(v);
+    const match = presetBtns.get(v);
+    markActive(row, match || customBtn);
+    onPick(v);
+  };
+
+  slider.addEventListener('input', () => apply(slider.value, { syncNum: true }));
+  slider.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closePopover(); }
+  });
+  num.addEventListener('input', () => {
+    const parsed = Number(num.value);
+    if (Number.isFinite(parsed) && parsed >= min && parsed <= max) apply(parsed, { syncNum: false });
+  });
+  num.addEventListener('change', () => apply(num.value, { syncNum: true }));
+  num.addEventListener('blur', () => apply(num.value, { syncNum: true }));
+  num.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closePopover(); return; }
+    ev.stopPropagation();
+  });
+
+  const panel = h('div', { class: 'size-custom-panel', hidden: !isCustomInitial },
+    h('div', { class: 'size-custom-row' },
+      h('span', { class: 'size-custom-preview', 'aria-hidden': 'true' }, previewDot),
+      slider,
+      num,
+      h('span', { class: 'size-custom-unit' }, 'px')),
+    h('div', { class: 'size-custom-limits' },
+      h('span', {}, t('{s} px', { s: min })),
+      h('span', {}, t('{s} px', { s: max })))
+  );
+
+  customBtn.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    customBtn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+    repositionPopover();
+    if (!panel.hidden && !matchMedia('(pointer: coarse)').matches) slider.focus();
+  });
+
+  return h('div', { class: 'size-control' }, row, panel);
+}
+
 /** Each face previewed in itself, so 'Handwriting' looks like handwriting. */
 function fontRow(fonts, current, onPick) {
   const wrap = h('div', { class: 'font-row' });
@@ -728,7 +832,7 @@ export function openToolPopover(app, anchor, tool) {
       h('div', { class: 'row', style: 'margin-top:12px' }, h('label', {}, t('Effect'))),
       effects,
       h('h4', { style: 'margin-top:6px' }, t('Thickness')),
-      sizeRow([2, 4, 7, 12, 20], s.penWidth, (v) => { s.penWidth = v; app.saveSettings(); app.syncUI(); }, s.penColor),
+      penSizeControl([2, 4, 7, 12, 20], s.penWidth, (v) => { s.penWidth = v; app.saveSettings(); app.syncUI(); }, s.penColor),
       h('div', { class: 'row', style: 'margin-top:12px' },
         toggle(t('Straighten shapes I draw'), s.inkToShape, (v) => {
           s.inkToShape = v;
@@ -896,6 +1000,30 @@ export function openInsertPopover(app, anchor) {
   openPopover(anchor, body, { key: 'insert' });
 }
 
+const DOCK_ICON = { bottom: 'dockBottom', top: 'dockTop', left: 'dockLeft', right: 'dockRight' };
+
+export function openDockPopover(app, anchor) {
+  const cur = app.settings.toolbarPosition || 'bottom';
+  const opts = [
+    ['bottom', t('Bottom'), 'dockBottom'],
+    ['top', t('Top'), 'dockTop'],
+    ['left', t('Left'), 'dockLeft'],
+    ['right', t('Right'), 'dockRight']
+  ];
+  const grid = h('div', { class: 'dock-grid' },
+    ...opts.map(([id, label, ic]) => {
+      const b = h('button', {
+        class: 'dock-opt' + (cur === id ? ' active' : ''),
+        'data-dock-pos': id,
+        'aria-pressed': cur === id ? 'true' : 'false'
+      }, h('span', { class: 'dock-ic', html: icon(ic, 20) }), h('span', {}, label));
+      b.addEventListener('click', () => app.setToolbarPosition(id));
+      return b;
+    })
+  );
+  openPopover(anchor, h('div', { class: 'dock-pop' }, h('h4', {}, t('Toolbar position')), grid), { key: 'dock' });
+}
+
 export function openMorePopover(app, anchor) {
   const body = h('div', { class: 'menu' },
     menuItem(t('Templates…'), 'template', () => app.panels.templates()),
@@ -972,6 +1100,17 @@ export function syncToolbar(app) {
 
   syncPagebar(app);
   bar.classList.toggle('hide-keys', s.showToolKeys === false);
+
+  const rawPos = ['bottom', 'top', 'left', 'right'].includes(s.toolbarPosition) ? s.toolbarPosition : 'bottom';
+  const pos = bar.classList.contains('phone') && (rawPos === 'left' || rawPos === 'right') ? 'bottom' : rawPos;
+  bar.dataset.pos = pos;
+  const stage = document.getElementById('stage');
+  if (stage) stage.dataset.toolbarPos = pos;
+  const dockBtn = bar.querySelector('.tool[data-pop="dock"]');
+  if (dockBtn && dockBtn.dataset.dockIcon !== pos) {
+    dockBtn.innerHTML = icon(DOCK_ICON[pos] || 'dockBottom', 20);
+    dockBtn.dataset.dockIcon = pos;
+  }
 
   const held = heldPenId(s);
   for (const b of bar.querySelectorAll('.pen[data-pen]')) {

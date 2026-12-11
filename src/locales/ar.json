@@ -1386,5 +1386,13 @@
  "Switch to Italian": "التبديل إلى الإيطالية",
  "Switch to English": "التبديل إلى الإنجليزية",
  "Interface language": "لغة الواجهة",
- "Other languages": "لغات أخرى"
+ "Other languages": "لغات أخرى",
+ "Toolbar position": "موضع شريط الأدوات",
+ "Bottom": "في الأسفل",
+ "Top": "في الأعلى",
+ "Left": "في اليسار",
+ "Right": "في اليمين",
+ "Choose which edge of the screen holds the drawing toolbar.": "اختر حافة الشاشة التي يظهر عليها شريط أدوات الرسم.",
+ "Custom thickness ({min}–{max} px)": "سماكة مخصصة ({min}–{max} بكسل)",
+ "Custom thickness": "سماكة مخصصة"
 }
