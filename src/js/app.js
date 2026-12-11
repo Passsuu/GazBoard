@@ -67,10 +67,9 @@ export const DEFAULT_SETTINGS = {
   // for the rest of time without being asked - is not a favour. The switch sits
   // in the Canvas panel and adopts whatever is on screen the moment it is used.
   rememberCanvas: false,
-  // 'system' follows the machine's own light/dark setting; 'light' and 'dark'
-  // override it. System is the default because a whiteboard that quietly
-  // matches the rest of the desktop is less surprising than one that picks.
-  theme: 'system',
+  // 'light' is the default so the whiteboard always opens on clean white paper
+  // regardless of the OS dark mode; 'dark' and 'system' remain available in Settings.
+  theme: 'light',
   // Which edge of the stage holds the drawing toolbar: 'bottom' | 'top' | 'left' | 'right'.
   toolbarPosition: 'bottom',
   // Deliberately absent: `pens`, the map of pens the user has recoloured.
@@ -390,6 +389,10 @@ class App {
         if (s.noteFont === 'ui') s.noteFont = 'hand';
         s.fontDefaults2 = true;
       }
+      if (!s.themeDefaultLight) {
+        if (!s.theme || s.theme === 'system') s.theme = 'light';
+        s.themeDefaultLight = true;
+      }
       // Their own copies: the defaults' empty folder list must never be the
       // one that gets filed into.
       s.folders = Array.isArray(s.folders) ? s.folders.map((f) => ({ ...f })) : [];
@@ -445,7 +448,7 @@ class App {
    * should follow without anyone reopening the app.
    */
   applyTheme() {
-    const want = this.settings.theme || 'system';
+    const want = this.settings.theme || 'light';
     const root = document.documentElement;
     if (want === 'light' || want === 'dark') root.dataset.theme = want;
     else delete root.dataset.theme;
@@ -468,7 +471,7 @@ class App {
     if (typeof matchMedia !== 'function') return;
     this._themeWatch = matchMedia('(prefers-color-scheme: dark)');
     this._themeWatch.addEventListener('change', () => {
-      if ((this.settings.theme || 'system') !== 'system') return;
+      if ((this.settings.theme || 'light') !== 'system') return;
       setDarkBoard(this.darkMode);
       this.surface?.repaintAll?.();
       this.interaction?.refreshInkCursor?.();
@@ -479,7 +482,7 @@ class App {
 
   /** True when the board should be painted dark, whatever route got us there. */
   get darkMode() {
-    const want = this.settings.theme || 'system';
+    const want = this.settings.theme || 'light';
     if (want === 'dark') return true;
     if (want === 'light') return false;
     return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;

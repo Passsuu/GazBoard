@@ -2094,7 +2094,7 @@ function showSplash() {
     splash = new BrowserWindow({
       width: 420, height: 300, frame: false, resizable: false, movable: true, minimizable: false, maximizable: false,
       fullscreenable: false, skipTaskbar: true, show: false, center: true, alwaysOnTop: false,
-      backgroundColor: nativeTheme.shouldUseDarkColors ? '#1f1f1f' : '#ffffff',
+      backgroundColor: '#ffffff',
       icon: path.join(SRC, 'assets', 'icon.png'),
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
     });
